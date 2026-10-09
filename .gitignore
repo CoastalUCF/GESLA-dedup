@@ -1,0 +1,20 @@
+# Rebuildable caches and large data (station files and outputs live outside the repository)
+review_app/cache/
+review_app_v1/cache/
+*.json.gz
+*.tmp
+
+# Backups of the review file made during the work
+review_app/data/*backup*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

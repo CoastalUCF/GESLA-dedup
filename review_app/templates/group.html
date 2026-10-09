@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Group {{ gid }} ({{ idx }}/{{ total }}) · Duplicate review v2</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root { --ink:#1a1a1a; --muted:#5b6670; --line:#e4e7eb; --bg:#f5f6f8; --card:#fff; --dark:#1f2933;
+          --merge:#d9f0e3; --merge-ink:#0b5a30; --keep:#fdf1c7; --keep-ink:#6b4d02;
+          --drop:#fbdcd6; --drop-ink:#7a1d0c; --special:#ede9fe; --special-ink:#4c1d95; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  header { background: var(--dark); color: #fff; padding: 14px 24px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .nav-strip { display: flex; gap: 16px; align-items: center; padding: 10px 24px; background: #e4e7eb; font-size: 13px; flex-wrap: wrap; }
+  .nav-strip a { text-decoration: none; color: var(--dark); font-weight: 600; }
+  .v1 { color: var(--muted); }
+  main { padding: 20px 24px 60px; max-width: 1360px; margin: 0 auto; }
+  .card { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 14px; margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #eef1f4; font-weight: 600; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+  .tag { font-size: 11px; color: var(--muted); }
+  .footnote { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .badge { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #cbd2d9; color: #333; }
+  .b-MERGE { background: var(--merge); color: var(--merge-ink); }
+  .b-DROP { background: var(--drop); color: var(--drop-ink); }
+  .b-LEAVE_AS_IS, .b-KEEP { background: var(--keep); color: var(--keep-ink); }
+  .b-SPECIAL { background: var(--special); color: var(--special-ink); }
+  .b-PARTIAL { background: #e4e7eb; color: #333; }
+  .seg { display: inline-flex; border: 1px solid #cbd2d9; border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-right: 1px solid #cbd2d9; background: #fff; padding: 5px 9px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on[data-action=MERGE] { background: var(--merge); color: var(--merge-ink); font-weight: 700; }
+  .seg button.on[data-action=KEEP] { background: var(--keep); color: var(--keep-ink); font-weight: 700; }
+  .seg button.on[data-action=DROP] { background: var(--drop); color: var(--drop-ink); font-weight: 700; }
+  .seg button.on[data-action=SPECIAL] { background: var(--special); color: var(--special-ink); font-weight: 700; }
+  /* the automated method's choice: light tint and underline until the reviewer picks something */
+  .seg button.sugg[data-action=MERGE] { background: #eef8f2; box-shadow: inset 0 -3px 0 #9fd6b8; }
+  .seg button.sugg[data-action=KEEP] { background: #fefaea; box-shadow: inset 0 -3px 0 #ecd98f; }
+  .seg button.sugg[data-action=DROP] { background: #fdf0ed; box-shadow: inset 0 -3px 0 #eeb1a6; }
+  .seg button.on.sugg { box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+  .legend-sugg { display: inline-block; width: 26px; height: 12px; vertical-align: middle; background: #eef8f2; box-shadow: inset 0 -3px 0 #9fd6b8; border: 1px solid #cbd2d9; border-radius: 3px; }
+  #p-good { background: #0b5a30; color: #fff; }
+  #p-good:disabled { background: #cbd2d9; color: #666; cursor: not-allowed; }
+  .needed { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .needed-True { background: #fbdcd6; color: #7a1d0c; }
+  .needed-False { background: #d9f0e3; color: #0b5a30; }
+  .needed- { background: #e4e7eb; color: #555; }
+  .summary-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-top: 12px; font-size: 13px; line-height: 1.45; }
+  .summary-box .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .summary-box button { border: 1px solid #cbd2d9; background: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  pre.header-note { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: #f8fafc; border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 8px 0 0; }
+  .fix-banner { border-left: 5px solid #2fae60; }
+  .fix-banner.fix-pending { border-left-color: #d64545; }
+  .fix-banner h2 { display: flex; gap: 10px; align-items: center; }
+  .presets { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .presets button { padding: 9px 16px; font-size: 14px; font-weight: 600; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  #p-merge { background: var(--merge); color: var(--merge-ink); }
+  #p-drop { background: var(--drop); color: var(--drop-ink); }
+  #p-keep { background: var(--keep); color: var(--keep-ink); }
+  #p-special { background: var(--special); color: var(--special-ink); }
+  .presets button.on { border-color: var(--ink); }
+  #sentence { margin: 12px 0 0; font-size: 14px; }
+  #sentence b { font-weight: 600; }
+  #status, #note-status { font-size: 12px; color: var(--muted); }
+  .note-row { display: flex; gap: 10px; margin-top: 12px; }
+  .note-row textarea { flex: 1; min-height: 54px; font: inherit; font-size: 13px; padding: 8px; border: 1px solid #cbd2d9; border-radius: 6px; resize: vertical; }
+  .note-row button { background: #dbeafe; color: #1e3a8a; padding: 9px 16px; font-weight: 600; border-radius: 6px; border: 0; cursor: pointer; }
+  .auto h3 { font-size: 13px; margin: 12px 0 6px; font-weight: 600; }
+  .auto h3:first-of-type { margin-top: 0; }
+  .auto .conf { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .auto td.label { white-space: nowrap; font-weight: 600; }
+  .auto tr.screened td { color: #8a949c; }
+  .charts { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .charts { grid-template-columns: 1fr; } }
+  .chart-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; margin-bottom: 6px; }
+  .chart-tools .seg button.on { background: #1f2933; color: #fff; }
+  .chart-tools .hint { color: var(--muted); }
+  #detail-status { margin-left: auto; color: var(--muted); }
+  details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  .pager { display: flex; justify-content: space-between; margin-top: 8px; }
+  .pager a { text-decoration: none; background: var(--dark); color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px; }
+  .pager a.disabled { background: #cbd2d9; pointer-events: none; }
+</style>
+</head>
+<body>
+<header><h1>GESLA-4.1 duplicate review v2 · Group {{ gid }}</h1></header>
+<div class="nav-strip">
+  <a href="{{ url_for('index') }}">&larr; All groups</a>
+  <span>Group {{ idx }} of {{ total }}</span>
+  <span>Your decision: <span id="decision-badge" class="badge b-{{ decision }}">{{ decision or "not reviewed" }}</span></span>
+  <span>Action needed: <span id="needed-badge" class="needed needed-{{ needed }}">{{ needed or "not reviewed" }}</span></span>
+  <span id="round-stats" title="Groups reviewed in the current round, and the share where the automated result needed no correction">
+    {{ round.label }}: {{ round.groups }} groups / {{ round.stations }} stations assessed ·
+    automated result correct: <b>{{ "%.1f%%"|format(round.accuracy) if round.accuracy is not none else "–" }}</b>
+    ({{ round.wrong }} corrected)</span>
+  {% if v1_flag or v1_note %}<span class="v1">Version 1 review (all stations): {{ v1_flag or "no flag" }}{% if v1_note %} · “{{ v1_note }}”{% endif %}</span>{% endif %}
+</div>
+<main>
+  {% if fix %}
+  <section class="card fix-banner {{ 'fix-ok' if fix.all_applied else 'fix-pending' }}">
+    <h2>Your correction in round {{ fix.round }}
+      {% if fix.all_applied %}<span class="badge b-MERGE">applied by the pipeline</span>
+      {% else %}<span class="badge b-DROP">not reflected in the current automated result</span>{% endif %}</h2>
+    <table>
+      <thead><tr><th>Station</th><th>Automated result you saw</th><th>Your decision</th><th>Automated result now ({{ fix.version or "v1" }})</th></tr></thead>
+      <tbody>
+      {% for r in fix.rows %}
+        <tr><td>{{ r.station }}</td><td>{{ action_labels.get(r.shown, r.shown) }}</td>
+            <td><b>{{ action_labels.get(r.decided, r.decided) }}</b></td>
+            <td>{{ action_labels.get(r.now, r.now) }} {{ "✓" if r.applied else ("(special: check by hand)" if r.decided == "SPECIAL" else "✗") }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="footnote">Check below (black line and header note) that the merged record now looks the way you intended.
+      If not, change your decision; the next pipeline run applies it.</p>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Stations under review ({{ data.stations|length }})</h2>
+    <table>
+      <thead><tr>
+        <th></th><th>Station</th><th>Site name</th><th>Country</th><th>Contributor</th><th>Years</th>
+        <th>Completeness</th><th>Effective record (yr)</th><th>Your decision for this station</th>
+      </tr></thead>
+      <tbody>
+      {% for st in data.stations %}
+        <tr>
+          <td><span class="swatch" data-swatch="{{ st.name }}"></span></td>
+          <td>{{ st.name }}{% if st.name == data.primary %}<br><span class="tag">residual reference (most observations)</span>{% endif %}</td>
+          <td>{{ st.site_name or "?" }}</td>
+          <td>{{ st.country or "?" }}</td>
+          <td>{{ st.contributor or "?" }}</td>
+          <td>{{ st.year_init or "?" }}–{{ st.year_end or "?" }}</td>
+          <td>{{ "%.1f%%"|format(st.completeness) if st.completeness is not none else "?" }}</td>
+          <td>{{ "%.2f"|format(st.record) if st.record is not none else "?" }}</td>
+          <td>
+            <div class="seg" data-station="{{ st.name }}">
+              {% for key, label in action_labels.items() %}
+              <button type="button" data-action="{{ key }}"
+                      class="{{ 'on' if actions.get(st.name) == key }} {{ 'sugg' if suggestions.get(st.name) == key }}"
+                      {% if suggestions.get(st.name) == key %}title="The automated method's choice"{% endif %}>{{ label }}</button>
+              {% endfor %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="footnote"><span class="legend-sugg"></span> Light tint with an underline: what the automated method did with
+      that station (merged, kept separate, or dropped). Strong colour: your decision. If your decisions match the automated
+      method for every station, “Action needed” is FALSE.</p>
+    <p class="footnote"><b>Effective record</b> = (last year &minus; first year + 1) &times; completeness: roughly the number of complete years of data.
+      Only stations whose file header says “No obvious issues” are reviewed.</p>
+    {% if data.screened_out %}
+    <details style="margin-top:8px">
+      <summary>{{ data.screened_out|length }} station{{ "s" if data.screened_out|length != 1 }} of this candidate group screened out (not plotted)</summary>
+      <table style="margin-top:6px">
+        <thead><tr><th>Station</th><th>Site name</th><th>Contributor</th><th>Years</th><th>Header quality</th></tr></thead>
+        <tbody>
+        {% for st in data.screened_out %}
+          <tr><td>{{ st.name }}</td><td>{{ st.site_name or "?" }}</td><td>{{ st.contributor or "?" }}</td>
+              <td>{{ st.year_init or "?" }}–{{ st.year_end or "?" }}</td><td>{{ st.quality }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Decision</h2>
+    <div class="presets">
+      <button id="p-good" type="button" {% if suggestions|length < data.stations|length %}disabled{% endif %}
+              title="The automated result is right: record it for every station, set Action needed = FALSE and open the next group (shortcut: G)">
+        Good, no action needed &rarr;</button>
+      <span>or set every station:</span>
+      <button id="p-merge" data-preset="MERGE" title="Merge all stations of this group into one record">Merge all</button>
+      <button id="p-drop" data-preset="DROP" title="Keep {{ data.primary }} and drop the others; change single stations above if another one should be kept">Drop (keep one)</button>
+      <button id="p-keep" data-preset="LEAVE_AS_IS" title="Keep every station as a separate record">Leave as is</button>
+      <button id="p-special" data-preset="SPECIAL" title="Needs individual treatment; describe it in the note">Special</button>
+      <span id="status"></span>
+    </div>
+    <p id="sentence">{% if sentence %}<b>Recorded:</b> {{ sentence }}{% else %}No decision recorded yet.{% endif %}</p>
+    {% if summary %}
+    <div class="summary-box">
+      <div class="head"><b>What the automated method did</b>
+        <button type="button" id="btn-copy-summary" title="Insert this summary at the top of your note">Copy into note</button></div>
+      <div id="summary-text">{{ summary }}</div>
+    </div>
+    {% endif %}
+    <div class="note-row">
+      <textarea id="note-text" placeholder="Note for this group, e.g. why a station is dropped, what makes it special, datum offsets seen...">{{ note }}</textarea>
+      <button id="btn-note" type="button">Save note</button>
+    </div>
+    <div id="note-status"></div>
+    <details style="margin-top:10px">
+      <summary>Header note for the merged output file (preview, GESLA format)</summary>
+      <pre class="header-note" id="header-note">{{ header_note }}</pre>
+      <p class="footnote">This line goes into the output file's header before the data. It updates with your decisions;
+        the periods and level checks currently come from the version 1 automated result.</p>
+    </details>
+  </section>
+
+  <section class="card auto">
+    <h2>What the automated method ({{ "version 2, improved rules" if auto_version == "v2" else "version 1" }}) did</h2>
+    {% if auto is none %}
+      <p class="conf">The automated method has no result for this group.</p>
+    {% else %}
+      {% for cl in auto.clusters %}
+        <h3><span class="badge b-{{ cl.decision }}">{{ cl.decision }}</span> {{ cl.headline }}</h3>
+        <p class="conf">Confidence {{ cl.confidence }}{% if cl.confidence_text %}: {{ cl.confidence_text }}.{% endif %}</p>
+        <table>
+          <thead><tr><th>Station</th><th>Outcome</th><th>What was done and why</th></tr></thead>
+          <tbody>
+          {% for s in cl.stations %}
+            <tr class="{{ 'screened' if s.screened }}"><td>{{ s.name }}</td><td class="label">{{ s.label }}</td><td>{{ s.text }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+      {% if auto.separate %}
+        <h3><span class="badge b-LEAVE_AS_IS">LEAVE AS IS</span> Treated as different gauges</h3>
+        <table>
+          <thead><tr><th>Station</th><th>Outcome</th><th>What was done and why</th></tr></thead>
+          <tbody>
+          {% for s in auto.separate %}
+            <tr class="{{ 'screened' if s.screened }}"><td>{{ s.name }}</td><td class="label">{{ s.label }}</td><td>{{ s.text }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+      {% if auto_version == "v2" %}
+      <p class="footnote">Version 2 only uses stations with no obvious issues. Its “keep single” outcome is shown here as Drop.
+        Files: deduplicated_auto_v2.</p>
+      {% else %}
+      <p class="footnote">The automated method ran on every candidate station, including those now screened out (greyed).
+        Its “keep single” outcome is shown here as Drop. Version 2 has not processed this group yet.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="charts">
+    <div class="card">
+      <div class="chart-tools">
+        <span>Zoom:</span>
+        <div class="seg" id="zoom-mode">
+          <button type="button" data-mode="xy" class="on">Box (both axes)</button>
+          <button type="button" data-mode="x">Horizontal</button>
+          <button type="button" data-mode="y">Vertical</button>
+          <button type="button" data-mode="pan">Pan</button>
+        </div>
+        <button type="button" id="btn-reset" class="badge" style="border:0;cursor:pointer">Reset view</button>
+        <label title="Every observation at its original sampling interval, for the visible window (zoom in first on long records)">
+          <input type="checkbox" id="raw-toggle"> Raw data (original resolution)</label>
+        <span class="hint">Mouse wheel zooms too. Click a legend entry to hide it; double-click to show only it.</span>
+        <span id="detail-status">Overview</span>
+      </div>
+      <div id="ts-chart"></div>
+    </div>
+    <div class="card"><div id="map-chart"></div></div>
+  </section>
+
+  <div class="pager">
+    {% if prev_gid %}<a href="{{ url_for('group_page', gid=prev_gid) }}">&larr; Group {{ prev_gid }}</a>{% else %}<a class="disabled">&larr;</a>{% endif %}
+    {% if next_gid %}<a href="{{ url_for('group_page', gid=next_gid) }}">Group {{ next_gid }} &rarr;</a>{% else %}<a class="disabled">&rarr;</a>{% endif %}
+  </div>
+</main>
+
+<script>
+const GID = {{ gid }};
+const DATA = {{ data|tojson }};
+const STATIONS = DATA.stations.map(s => s.name);
+let actions = {{ actions|tojson }};
+
+// ------------------------------------------------------------------ colours
+const PALETTE = ["#4C78A8", "#54A24B", "#B279A2", "#72B7B2", "#9D755D", "#E45756", "#EECA3B", "#FF9DA6"];
+const RESID = ["#D62728", "#FF7F0E", "#9A3412", "#B91C1C", "#C2410C", "#7C2D12", "#EA580C", "#DC2626"];
+const AUTO = ["#000000", "#000000", "#000000"];
+const NEXT_URL = {{ (url_for('group_page', gid=next_gid) if next_gid else url_for('index'))|tojson }};
+const color = {}, residColor = {};
+DATA.stations.forEach((s, i) => { color[s.name] = PALETTE[i % PALETTE.length]; residColor[s.name] = RESID[i % RESID.length]; });
+document.querySelectorAll("[data-swatch]").forEach(el => { el.style.background = color[el.dataset.swatch]; });
+
+// ---------------------------------------------------------------- decisions
+const statusEl = document.getElementById("status");
+function render(res) {
+  actions = res.actions;
+  document.querySelectorAll(".seg[data-station]").forEach(seg => {
+    seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", actions[seg.dataset.station] === b.dataset.action));
+  });
+  const badge = document.getElementById("decision-badge");
+  badge.className = "badge b-" + res.decision;
+  badge.textContent = res.decision || "not reviewed";
+  const sentence = document.getElementById("sentence");
+  sentence.innerHTML = "";
+  if (res.sentence) {
+    const b = document.createElement("b"); b.textContent = "Recorded: ";
+    sentence.append(b, res.sentence);
+  } else sentence.textContent = "No decision recorded yet.";
+  document.querySelectorAll(".presets button[data-preset]").forEach(b => b.classList.toggle("on", b.dataset.preset === res.decision));
+  const needed = document.getElementById("needed-badge");
+  needed.className = "needed needed-" + (res.needed || "");
+  needed.textContent = res.needed || "not reviewed";
+  if (res.header_note) document.getElementById("header-note").textContent = res.header_note;
+  if (res.round) {
+    const r = res.round, el = document.getElementById("round-stats");
+    el.replaceChildren(`${r.label}: ${r.groups} groups / ${r.stations} stations assessed · automated result correct: `);
+    const b = document.createElement("b");
+    b.textContent = r.accuracy == null ? "–" : r.accuracy.toFixed(1) + "%";
+    el.append(b, ` (${r.wrong} corrected)`);
+  }
+}
+
+async function save(changes) {
+  statusEl.textContent = "Saving...";
+  try {
+    const r = await fetch("/api/actions", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ group: GID, actions: changes }) });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || r.statusText);
+    render(res);
+    statusEl.textContent = "Saved to review_v2.csv";
+  } catch (e) { statusEl.textContent = "Error: " + e.message; }
+}
+
+document.querySelectorAll(".seg[data-station]").forEach(seg => {
+  seg.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const name = seg.dataset.station;
+    const next = actions[name] === b.dataset.action ? "" : b.dataset.action;  // click again to clear
+    save({ [name]: next });
+  });
+});
+
+const PRESETS = {
+  MERGE: () => Object.fromEntries(STATIONS.map(n => [n, "MERGE"])),
+  DROP: () => Object.fromEntries(STATIONS.map(n => [n, n === DATA.primary ? "KEEP" : "DROP"])),
+  LEAVE_AS_IS: () => Object.fromEntries(STATIONS.map(n => [n, "KEEP"])),
+  SPECIAL: () => Object.fromEntries(STATIONS.map(n => [n, "SPECIAL"])),
+};
+document.querySelectorAll(".presets button[data-preset]").forEach(b => {
+  b.addEventListener("click", () => save(PRESETS[b.dataset.preset]()));
+  b.classList.toggle("on", b.dataset.preset === {{ decision|tojson }});
+});
+
+// Good: accept the automated outcome for every station and move on
+const goodBtn = document.getElementById("p-good");
+async function markGood() {
+  if (goodBtn.disabled) return;
+  statusEl.textContent = "Saving...";
+  try {
+    const r = await fetch("/api/good", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ group: GID }) });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || r.statusText);
+    window.location.href = NEXT_URL;
+  } catch (e) { statusEl.textContent = "Error: " + e.message; }
+}
+goodBtn.addEventListener("click", markGood);
+document.addEventListener("keydown", ev => {
+  const typing = ["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName);
+  if (!typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === "g" || ev.key === "G")) markGood();
+});
+
+const copyBtn = document.getElementById("btn-copy-summary");
+if (copyBtn) copyBtn.addEventListener("click", () => {
+  const box = document.getElementById("note-text");
+  const summary = document.getElementById("summary-text").textContent.trim();
+  if (!box.value.includes(summary)) box.value = summary + (box.value ? "\n\n" + box.value : "");
+  document.getElementById("note-status").textContent = "Summary added to the note; click Save note to keep it.";
+});
+
+document.getElementById("btn-note").addEventListener("click", async () => {
+  const out = document.getElementById("note-status");
+  out.textContent = "Saving...";
+  try {
+    const r = await fetch("/api/note", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ group: GID, note: document.getElementById("note-text").value }) });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    out.textContent = "Note saved.";
+  } catch (e) { out.textContent = "Error: " + e.message; }
+});
+
+// --------------------------------------------------------------- time series
+function buildTraces(src) {
+  const traces = [];
+  const type = src.raw ? "scattergl" : "scatter";  // WebGL for large raw windows
+  src.stations.forEach(s => traces.push({
+    uid: "s:" + s.name, x: s.times, y: s.values, name: s.name, type, mode: "lines",
+    line: { color: color[s.name], width: 1.3 }, legendgroup: "sea", legendgrouptitle: { text: "Sea level (m)" },
+    hovertemplate: "%{y:.3f} m<br>%{x}<extra>" + s.name + "</extra>",
+  }));
+  src.residuals.forEach(r => traces.push({
+    uid: "r:" + r.name, x: r.times, y: r.values, name: r.name + " − " + DATA.primary, type, mode: "lines",
+    line: { color: residColor[r.name], width: 2.5 }, legendgroup: "res",
+    legendgrouptitle: { text: "Residual against " + DATA.primary + " (m)" },
+    hovertemplate: "residual %{y:.4f} m<br>%{x}<extra>" + r.name + "</extra>",
+  }));
+  // automated output: black, same width as the stations, shown from the start and drawn last so it sits on top
+  (src.auto || []).forEach((a, i) => traces.push({
+    uid: "a:" + a.name, x: a.times, y: a.values, name: a.name, type, mode: "lines", visible: true,
+    line: { color: AUTO[i % AUTO.length], width: 1.3 }, legendgroup: "auto",
+    legendgrouptitle: { text: "Automated method output" },
+    hovertemplate: "%{y:.3f} m<br>%{x}<extra>" + a.name + "</extra>",
+  }));
+  return traces;
+}
+
+// what the plotted points are, in words
+const DETAIL_BINS = 4000;
+function duration(ms) {
+  const h = ms / 3.6e6;
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))}-minute`;
+  if (h < 48) return `${+h.toFixed(h < 10 ? 1 : 0)}-hour`;
+  return `${+(h / 24).toFixed(h < 240 ? 1 : 0)}-day`;
+}
+const OVERVIEW_TEXT = "Overview: lowest and highest observation in each " +
+  duration({{ overview_bin_hours }} * 3.6e6) + " interval (zoom in for more detail, or tick Raw data)";
+
+const OVERVIEW = { stations: DATA.stations, residuals: DATA.residuals, auto: DATA.auto || [] };
+const layout = {
+  height: 560, uirevision: "keep",
+  margin: { t: 20, r: 20, l: 60, b: 40 },
+  xaxis: { title: "Time (UTC)" },
+  yaxis: { title: "Sea level / residual (m)", zeroline: true, zerolinecolor: "#999" },
+  legend: { groupclick: "toggleitem", font: { size: 11 }, orientation: "h", y: -0.15, yanchor: "top" },
+  hovermode: "closest", dragmode: "zoom",
+};
+const chart = document.getElementById("ts-chart");
+Plotly.newPlot(chart, buildTraces(OVERVIEW), layout, { responsive: true, scrollZoom: true, displaylogo: false });
+
+// zoom modes: box on both axes, one axis only, or pan
+const zoomModes = {
+  xy: { dragmode: "zoom", "xaxis.fixedrange": false, "yaxis.fixedrange": false },
+  x: { dragmode: "zoom", "xaxis.fixedrange": false, "yaxis.fixedrange": true },
+  y: { dragmode: "zoom", "xaxis.fixedrange": true, "yaxis.fixedrange": false },
+  pan: { dragmode: "pan", "xaxis.fixedrange": false, "yaxis.fixedrange": false },
+};
+document.getElementById("zoom-mode").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#zoom-mode button").forEach(x => x.classList.toggle("on", x === b));
+  Plotly.relayout(chart, zoomModes[b.dataset.mode]);
+});
+document.getElementById("btn-reset").addEventListener("click", () =>
+  Plotly.relayout(chart, { "xaxis.autorange": true, "yaxis.autorange": true }));
+
+// zooming in on time loads more detail for the visible window; "Raw data" loads every observation
+const detailStatus = document.getElementById("detail-status");
+const rawToggle = document.getElementById("raw-toggle");
+const FULL_SPAN = new Date(DATA.bin_end) - new Date(DATA.bin_start);
+let detailTimer = null, detailToken = 0, showingDetail = false;
+let view = [DATA.bin_start, DATA.bin_end];
+detailStatus.textContent = OVERVIEW_TEXT;
+
+function showOverview(message) {
+  if (showingDetail) { Plotly.react(chart, buildTraces(OVERVIEW), layout); showingDetail = false; }
+  detailStatus.textContent = message || OVERVIEW_TEXT;
+}
+
+chart.on("plotly_relayout", ev => {
+  if (ev["xaxis.autorange"]) {
+    view = [DATA.bin_start, DATA.bin_end];
+  } else {
+    const x0 = ev["xaxis.range[0]"] ?? (ev["xaxis.range"] || [])[0];
+    const x1 = ev["xaxis.range[1]"] ?? (ev["xaxis.range"] || [])[1];
+    if (x0 === undefined || x1 === undefined) return;   // only the y axis or the mode changed
+    view = [x0, x1];
+  }
+  clearTimeout(detailTimer);
+  detailTimer = setTimeout(loadDetail, 350);
+});
+rawToggle.addEventListener("change", loadDetail);
+
+async function loadDetail() {
+  const start = new Date(view[0]), end = new Date(view[1]);
+  const raw = rawToggle.checked;
+  if (!raw && end - start > FULL_SPAN * 0.5) { showOverview(); return; }  // the overview is detailed enough
+  const token = ++detailToken;
+  detailStatus.textContent = raw ? "Loading raw data..." : "Loading detail...";
+  const fmt = d => d.toISOString().slice(0, 19);
+  try {
+    const r = await fetch(`/api/group/${GID}/window?start=${fmt(start)}&end=${fmt(end)}${raw ? "&raw=1" : ""}`);
+    const res = await r.json();
+    if (token !== detailToken) return;
+    if (!r.ok) { showOverview(res.error || r.statusText); return; }
+    Plotly.react(chart, buildTraces(res), layout);
+    showingDetail = true;
+    const period = fmt(start).slice(0, 10) + " to " + fmt(end).slice(0, 10);
+    detailStatus.textContent = raw
+      ? `Raw data, every observation at its original resolution (${period})`
+      : `Detail: lowest and highest observation in each ${duration((end - start) / DETAIL_BINS)} interval (${period})`;
+  } catch (e) {
+    if (token === detailToken) detailStatus.textContent = "Could not load data: " + e.message;
+  }
+}
+
+// ------------------------------------------------------------------------ map
+const all = DATA.stations.concat(DATA.screened_out);
+const lats = all.map(s => s.lat), lons = all.map(s => s.lon);
+const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lons) - Math.min(...lons), 0.0003);
+const zoom = Math.min(Math.max(Math.log2(360 / (span * 4)), 3), 17);
+const mapTraces = DATA.stations.map(s => ({
+  type: "scattermapbox", lon: [s.lon], lat: [s.lat], mode: "markers+text", text: [s.name], textposition: "top center",
+  marker: { color: color[s.name], size: 14 }, hovertemplate: s.name + "<br>%{lon:.5f}, %{lat:.5f}<extra></extra>",
+}));
+if (DATA.screened_out.length) mapTraces.push({
+  type: "scattermapbox", lon: DATA.screened_out.map(s => s.lon), lat: DATA.screened_out.map(s => s.lat), mode: "markers",
+  marker: { color: "#9aa5b1", size: 9 }, text: DATA.screened_out.map(s => s.name + " (screened out: " + s.quality + ")"),
+  hovertemplate: "%{text}<extra></extra>",
+});
+Plotly.newPlot("map-chart", mapTraces, {
+  height: 560, margin: { t: 10, r: 10, l: 10, b: 10 }, showlegend: false,
+  mapbox: { style: "open-street-map", center: { lon: (Math.min(...lons) + Math.max(...lons)) / 2,
+                                                 lat: (Math.min(...lats) + Math.max(...lats)) / 2 }, zoom },
+}, { responsive: true, displaylogo: false });
+</script>
+</body>
+</html>

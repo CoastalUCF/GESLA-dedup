@@ -1,0 +1,31 @@
+[
+  {
+    "round": 1,
+    "label": "Round 1",
+    "started": "2026-10-05 08:50",
+    "note": "groups 1-59, against pipeline v1"
+  },
+  {
+    "round": 2,
+    "label": "Round 2",
+    "started": "2026-10-05 10:38",
+    "note": "groups 60-137, against v1 (up to 96) and v2 (from 97)"
+  },
+  {
+    "round": 3,
+    "label": "Round 3",
+    "started": "2026-10-05 14:35",
+    "note": "groups 138-188, against pipeline v2"
+  },
+  {
+    "round": 4,
+    "label": "Round 4",
+    "started": "2026-10-05 15:30",
+    "note": "against pipeline v2 after the third round of fixes"
+  },
+  {
+    "round": 5,
+    "label": "Round 5",
+    "started": "2026-10-07 11:23"
+  }
+]

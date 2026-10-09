@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duplicate review v2 · All groups</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: #f5f6f8; color: #1a1a1a; }
+  header { background: #1f2933; color: #fff; padding: 14px 24px; }
+  header h1 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+  header .summary { font-size: 13px; color: #cbd2d9; line-height: 1.5; }
+  .toolbar { display: flex; gap: 12px; padding: 14px 24px; background: #e4e7eb; align-items: center; flex-wrap: wrap; }
+  .toolbar input { flex: 1 1 280px; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd2d9; font-size: 14px; }
+  .toolbar select { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd2d9; font-size: 14px; }
+  main { padding: 16px 24px 60px; max-width: 1240px; margin: 0 auto; }
+  table { border-collapse: collapse; width: 100%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: 13px; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e4e7eb; vertical-align: top; }
+  th { background: #eef1f4; position: sticky; top: 0; }
+  tr:hover { background: #f8fafc; }
+  tr.fix-current td { background: #fff7e6; }
+  tr.fix-current td:first-child { box-shadow: inset 4px 0 0 #e8a33d; }
+  .fix-mark { font-size: 11px; font-weight: 700; color: #a0620b; }
+  a.review { text-decoration: none; color: #1e3a8a; font-weight: 600; white-space: nowrap; }
+  .badge { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #cbd2d9; color: #444; }
+  .b-MERGE { background: #d9f0e3; color: #0b5a30; }
+  .b-DROP { background: #fbdcd6; color: #7a1d0c; }
+  .b-LEAVE_AS_IS { background: #fdf1c7; color: #6b4d02; }
+  .b-SPECIAL { background: #ede9fe; color: #4c1d95; }
+  .b-MIXED, .b-PARTIAL { background: #e4e7eb; color: #333; }
+  .n-True { background: #fbdcd6; color: #7a1d0c; }
+  .n-False { background: #d9f0e3; color: #0b5a30; }
+  .muted { color: #777; font-size: 12px; }
+  .note { color: #555; max-width: 300px; }
+  .conf { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 5px; background: #b7b7b7; }
+  .c-HIGH { background: #2fae60; } .c-LOW { background: #e07a3f; }
+  .count { font-size: 13px; color: #555; margin: 10px 2px; }
+  table.rounds { width: auto; margin-top: 10px; background: transparent; box-shadow: none; font-size: 12.5px; color: #e4e7eb; }
+  table.rounds th { background: transparent; color: #9aa5b1; position: static; padding: 3px 14px 3px 0; border-bottom: 1px solid #3e4c59; font-weight: 600; }
+  table.rounds td { padding: 3px 14px 3px 0; border-bottom: 1px solid #323f4b; }
+  table.rounds tr:hover { background: transparent; }
+  table.rounds tr.current td { color: #fff; }
+  #new-round { margin-top: 8px; padding: 5px 12px; border-radius: 6px; border: 1px solid #52606d; background: #323f4b; color: #fff; cursor: pointer; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GESLA-4.1 duplicate review, version 2</h1>
+  <div class="summary">
+    {{ reviewed }} of {{ total }} groups reviewed, {{ needed }} of them need action (decision differs from the automated result or is Special).
+    {% if stats %}
+      Screening: {{ stats.screened }} of {{ stats.candidates }} candidate stations are screened out for possible quality or
+      datum issues; {{ stats.reviewed_stations }} stations in {{ total }} of {{ stats.groups }} groups remain (groups need at
+      least two stations with no obvious issues).
+    {% endif %}
+  </div>
+  <table class="rounds">
+    <thead><tr><th>Review round</th><th>Started</th><th>Groups assessed</th><th>Stations assessed</th><th>Corrected</th><th>Automated result correct</th></tr></thead>
+    <tbody>
+    {% for r in rounds %}
+      <tr{% if loop.last %} class="current"{% endif %}>
+        <td>{{ r.label }}{% if loop.last %} (current){% endif %}</td><td>{{ r.started }}</td><td>{{ r.groups }}</td>
+        <td>{{ r.stations }}</td><td>{{ r.wrong }}</td>
+        <td><b>{{ "%.1f%%"|format(r.accuracy) if r.accuracy is not none else "–" }}</b></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="button" id="new-round" title="Groups reviewed from now on count towards a new round">Start new review round</button>
+</header>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Search station, site or group number...">
+  <select id="decision-filter">
+    <option value="*">All decisions</option>
+    <option value="">Not reviewed</option>
+    <option value="PARTIAL">Partly decided</option>
+    <option value="MERGE">Merge</option>
+    <option value="DROP">Drop</option>
+    <option value="LEAVE_AS_IS">Leave as is</option>
+    <option value="SPECIAL">Special</option>
+    <option value="COMBINED">Combined (e.g. merge + drop)</option>
+  </select>
+  <select id="needed-filter">
+    <option value="*">Action needed: any</option>
+    <option value="True">Action needed: TRUE</option>
+    <option value="False">Action needed: FALSE</option>
+    <option value="">Not yet decided</option>
+  </select>
+  <select id="fix-filter" title="Show the groups you corrected, to check that each fix came through">
+    <option value="*">All groups</option>
+    <option value="any">Corrected by me (any round)</option>
+    {% for r in rounds %}<option value="{{ r.round }}">Corrected by me in {{ r.label }}</option>{% endfor %}
+  </select>
+  <select id="size-filter">
+    <option value="0">Any number of stations</option>
+    <option value="3">3 or more stations</option>
+  </select>
+</div>
+<main>
+  <div class="count" id="count"></div>
+  <table>
+    <thead><tr><th>Group</th><th>Stations reviewed</th><th>Your decision</th><th>Action needed</th><th>Automated result</th><th>Note</th><th></th></tr></thead>
+    <tbody id="tbody">
+    {% for r in rows %}
+      <tr data-search="{{ (r.stations|join(' ') ~ ' ' ~ r.group)|lower }}" data-decision="{{ r.decision }}"
+          data-needed="{{ r.needed }}" data-n="{{ r.n_stations }}" data-round="{{ r.review_round }}"
+          data-corrected="{{ 1 if r.corrected else 0 }}"
+          class="{{ 'fix-current' if r.corrected and r.review_round == rounds[-1].round|string }}">
+        <td>{{ r.group }}{% if r.corrected %}<br><span class="fix-mark" title="You corrected this group in round {{ r.review_round }}">your fix (round {{ r.review_round }})</span>{% endif %}</td>
+        <td>{{ r.stations|join(", ") }}{% if r.n_screened %}<br><span class="muted">{{ r.n_screened }} screened out</span>{% endif %}</td>
+        <td><span class="badge b-{{ r.decision if '+' not in r.decision else 'MIXED' }}">{{ r.decision or "not reviewed" }}</span></td>
+        <td>{% if r.needed %}<span class="badge n-{{ r.needed }}">{{ r.needed|upper }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+        <td>{% if r.auto.decision %}<span class="badge b-{{ r.auto.decision }}">{{ r.auto.decision }}<span class="conf c-{{ r.auto.confidence }}"></span></span>
+          <span class="muted">{{ r.auto_version }}</span>{% else %}<span class="muted">none</span>{% endif %}</td>
+        <td class="note">{{ r.note[:120] }}{% if r.note|length > 120 %}&hellip;{% endif %}</td>
+        <td><a class="review" href="{{ url_for('group_page', gid=r.group) }}">Review &rarr;</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</main>
+<script>
+const rows = Array.from(document.querySelectorAll("#tbody tr"));
+const search = document.getElementById("search");
+const decision = document.getElementById("decision-filter");
+const size = document.getElementById("size-filter");
+const neededFilter = document.getElementById("needed-filter");
+const fixFilter = document.getElementById("fix-filter");
+function apply() {
+  const q = search.value.trim().toLowerCase();
+  const d = decision.value, min = Number(size.value), nd = neededFilter.value;
+  let shown = 0;
+  rows.forEach(tr => {
+    const dec = tr.dataset.decision;
+    const okDecision = d === "*" || (d === "COMBINED" ? dec.includes("+") : dec === d);
+    const okNeeded = nd === "*" || tr.dataset.needed === nd;
+    const fx = fixFilter.value;
+    const okFix = fx === "*" || (tr.dataset.corrected === "1" && (fx === "any" || tr.dataset.round === fx));
+    const ok = (!q || tr.dataset.search.includes(q)) && okDecision && okNeeded && okFix && Number(tr.dataset.n) >= min;
+    tr.style.display = ok ? "" : "none";
+    shown += ok;
+  });
+  document.getElementById("count").textContent = `${shown} of ${rows.length} groups shown`;
+}
+[search, decision, size, neededFilter, fixFilter].forEach(el => el.addEventListener(el === search ? "input" : "change", apply));
+apply();
+
+document.getElementById("new-round").addEventListener("click", async () => {
+  if (!confirm("Start a new review round? Groups you review from now on will count towards it.")) return;
+  const r = await fetch("/api/rounds", { method: "POST" });
+  if (r.ok) location.reload(); else alert("Could not start a new round.");
+});
+</script>
+</body>
+</html>

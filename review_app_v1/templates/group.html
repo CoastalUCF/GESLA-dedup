@@ -1,0 +1,275 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>GESLA4 Duplicate Review - Group {{ gid }} ({{ idx }}/{{ total }})</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  body { font-family: -apple-system, Segoe UI, Arial, sans-serif; margin: 0; background: #f5f6f8; color: #1a1a1a; }
+  header { background: #1f2933; color: white; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .nav-strip { display: flex; gap: 16px; align-items: center; padding: 10px 24px; background: #e4e7eb; }
+  .nav-strip a { text-decoration: none; color: #1f2933; font-size: 13px; font-weight: 600; }
+  .nav-strip .progress { font-size: 13px; color: #444; }
+  .nav-strip .flag-badge { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .flag-badge.flag-MERGE { background: #7cc4a3; color: #04351f; }
+  .flag-badge.flag-DROP { background: #e8998d; color: #4a0d05; }
+  .flag-badge.flag-LEAVE_AS_IS { background: #f4d35e; color: #4a3b05; }
+  .flag-badge.flag-MIXED { background: #b7b7b7; color: #1a1a1a; }
+  .flag-badge.flag- { background: #cbd2d9; color: #444; }
+  main { padding: 20px 24px 60px; max-width: 1300px; margin: 0 auto; }
+  table.meta { border-collapse: collapse; width: 100%; margin-bottom: 8px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: 12.5px; }
+  table.meta th, table.meta td { padding: 7px 10px; text-align: left; border-bottom: 1px solid #e4e7eb; }
+  table.meta th { background: #eef1f4; }
+  .meta-footnote { font-size: 12px; color: #666; margin: 0 0 20px 2px; }
+  .auto-banner { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 12px 16px;
+                 margin-bottom: 20px; font-size: 13px; color: #1e293b; }
+  .auto-banner b { color: #1e3a8a; }
+  .auto-banner .conf-badge { padding: 1px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; margin-left: 6px; }
+  .auto-banner .conf-HIGH { background: #d9f0e3; color: #0b5a30; }
+  .auto-banner .conf-LOW { background: #fbdcd6; color: #7a1d0c; }
+  .auto-banner .conf-NO_OVERLAP, .auto-banner .conf-N-A { background: #e4e7eb; color: #444; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .charts { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  #ts-chart { flex: 2 1 700px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  #map-chart { flex: 1 1 340px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .actions { background: white; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 12px; }
+  .actions-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .actions button { padding: 10px 20px; font-size: 14px; font-weight: 600; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  #btn-merge { background: #d9f0e3; color: #0b5a30; }
+  #btn-drop { background: #fbdcd6; color: #7a1d0c; }
+  #btn-leave { background: #fdf1c7; color: #6b4d02; }
+  .actions button.active { border-color: #1a1a1a; }
+  #status { font-size: 13px; color: #555; margin-left: auto; }
+  .note-row { display: flex; gap: 10px; margin-top: 14px; align-items: flex-start; }
+  .note-row textarea { flex: 1; min-height: 54px; font-family: inherit; font-size: 13px; padding: 8px; border: 1px solid #cbd2d9; border-radius: 6px; resize: vertical; }
+  #btn-annotate { background: #dbeafe; color: #1e3a8a; padding: 10px 20px; font-size: 14px; font-weight: 600; border-radius: 6px; border: 2px solid transparent; cursor: pointer; align-self: stretch; }
+  #note-status { font-size: 12px; color: #555; margin-top: 4px; }
+  .pager { display: flex; justify-content: space-between; margin-top: 20px; }
+  .pager a { text-decoration: none; background: #1f2933; color: white; padding: 8px 16px; border-radius: 6px; font-size: 13px; }
+  .pager a.disabled { background: #cbd2d9; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GESLA4 Duplicate Review &mdash; Group {{ gid }}</h1>
+</header>
+<div class="nav-strip">
+  <a href="{{ url_for('index') }}">&larr; All groups</a>
+  <span class="progress">Group {{ idx }} of {{ total }}</span>
+  <span class="flag-badge flag-{{ flag }}">{{ flag if flag else "unreviewed" }}</span>
+</div>
+<main>
+  <table class="meta">
+    <thead><tr>
+      <th></th><th>Station</th><th>Site name</th><th>Country</th><th>Contributor</th>
+      <th>Years covered</th><th>Completeness</th><th>Effective record (yrs)</th>
+      <th>Longitude</th><th>Latitude</th>
+    </tr></thead>
+    <tbody id="meta-body"></tbody>
+  </table>
+  <p class="meta-footnote">
+    <b>Effective record</b> = (Year_end &minus; Year_init + 1) &times; Completeness% &mdash; an estimate of how many
+    <i>complete</i> years of valid data the station has, not the raw calendar span. E.g. 20 years of coverage at 50%
+    completeness &rarr; ~10 effective years. <b>Completeness</b> is valid-sample count over the expected count at the
+    station's native sampling resolution.
+  </p>
+
+  <div id="auto-banner" class="auto-banner" style="display:none;"></div>
+
+  <div class="charts">
+    <div id="ts-chart"></div>
+    <div id="map-chart"></div>
+  </div>
+
+  <div class="actions">
+    <div class="actions-row">
+      <span>Recommended action:</span>
+      <button id="btn-merge">Merge</button>
+      <button id="btn-drop">Drop</button>
+      <button id="btn-leave">Leave as is</button>
+      <span id="status"></span>
+    </div>
+    <div class="note-row">
+      <textarea id="note-text" placeholder="Notes for this group (e.g. datum offset ~1.2m, needs correction before merge; or reason for dropping a station)...">{{ note }}</textarea>
+      <button id="btn-annotate">Annotate</button>
+    </div>
+    <div id="note-status"></div>
+  </div>
+
+  <div class="pager">
+    {% if prev_gid %}<a href="{{ url_for('group_page', gid=prev_gid) }}">&larr; Group {{ prev_gid }}</a>{% else %}<a class="disabled">&larr;</a>{% endif %}
+    {% if next_gid %}<a href="{{ url_for('group_page', gid=next_gid) }}">Group {{ next_gid }} &rarr;</a>{% else %}<a class="disabled">&rarr;</a>{% endif %}
+  </div>
+</main>
+
+<script>
+const GID = {{ gid }};
+const DATA = {{ data|tojson }};
+const CURRENT_FLAG = {{ (flag or "")|tojson }};
+const PALETTE = ["#4C78A8","#54A24B","#B279A2","#72B7B2","#9D755D","#EECA3B","#4C78A8","#54A24B"];
+const RESID_PALETTE = ["#D62728","#FF7F0E","#9A3412","#B91C1C","#C2410C","#7C2D12","#EA580C","#DC2626"];
+
+const colorFor = {};
+const residColorFor = {};
+DATA.stations.forEach((st, i) => {
+  colorFor[st.name] = PALETTE[i % PALETTE.length];
+  residColorFor[st.name] = RESID_PALETTE[i % RESID_PALETTE.length];
+});
+
+// --- metadata table ---
+const metaBody = document.getElementById("meta-body");
+DATA.stations.forEach(st => {
+  const primaryTag = st.name === DATA.primary ? " (primary)" : "";
+  const yrs = (st.year_init ?? "?") + "–" + (st.year_end ?? "?");
+  metaBody.innerHTML += `<tr>
+    <td><span class="swatch" style="background:${colorFor[st.name]}"></span></td>
+    <td>${st.name}${primaryTag}</td>
+    <td>${st.site_name ?? "?"}</td>
+    <td>${st.country ?? "?"}</td>
+    <td>${st.contributor ?? "?"}</td>
+    <td>${yrs}</td>
+    <td>${st.completeness != null ? st.completeness.toFixed(1) + "%" : "?"}</td>
+    <td>${st.record != null ? st.record.toFixed(2) : "?"}</td>
+    <td>${st.lon.toFixed(5)}</td>
+    <td>${st.lat.toFixed(5)}</td>
+  </tr>`;
+});
+
+const AUTO_PALETTE = ["#111827", "#374151", "#4b5563"];
+
+const banner = document.getElementById("auto-banner");
+banner.style.display = "block";
+if (DATA.auto === undefined) {
+  banner.style.background = "#f5f6f8";
+  banner.style.borderColor = "#cbd2d9";
+  banner.textContent =
+    "Automated pipeline hasn't processed this group yet (build_auto_duplicates.py still running or not yet reached it).";
+} else {
+  let html = "";
+  DATA.auto.forEach((a, i) => {
+    const confClass = "conf-" + a.confidence.replace("/", "-");
+    html += `<div${i > 0 ? ' style="margin-top:6px"' : ''}><b>Automated pipeline result:</b> ${a.decision} ` +
+      `<span class="conf-badge ${confClass}">${a.confidence} confidence</span> ` +
+      `&mdash; output <code>${a.name}</code>, built from primary station <code>${a.primary_name}</code>. ` +
+      `Shown below as a thick dark line (color-matched in the legend) for comparison against the raw candidate series.</div>`;
+  });
+  if (DATA.auto_leave_as_is && DATA.auto_leave_as_is.length) {
+    html += `<div style="margin-top:6px"><b>Left as-is (different physical site, not merged):</b> ` +
+      DATA.auto_leave_as_is.map(n => `<code>${n}</code>`).join(", ") + `</div>`;
+  }
+  if (!html) {
+    html = "<b>Automated pipeline result:</b> LEAVE_AS_IS &mdash; every station in this group was judged a different physical site (by name), so nothing was merged.";
+  }
+  banner.innerHTML = html;
+}
+
+// --- time series + residual chart ---
+const traces = [];
+DATA.stations.forEach(st => {
+  traces.push({
+    x: st.times, y: st.values, name: st.name, mode: "lines",
+    line: { color: colorFor[st.name], width: 1.3 }, yaxis: "y1",
+    legendgroup: "sealevel", legendgrouptitle: { text: "Sea level (m, left axis)" },
+    hovertemplate: "%{y:.3f} m<br>%{x}<extra>" + st.name + "</extra>"
+  });
+});
+DATA.residuals.forEach(r => {
+  traces.push({
+    x: r.times, y: r.values, name: r.name + " − " + DATA.primary, mode: "lines",
+    line: { color: residColorFor[r.name], width: 2.75 }, yaxis: "y1",
+    legendgroup: "residual", legendgrouptitle: { text: "Residual vs. primary (m, same axis)" },
+    hovertemplate: "resid %{y:.4f} m<br>%{x}<extra>" + r.name + "</extra>"
+  });
+});
+(DATA.auto || []).forEach((a, i) => {
+  traces.push({
+    x: a.times, y: a.values, name: a.name + " (AUTO)", mode: "lines",
+    line: { color: AUTO_PALETTE[i % AUTO_PALETTE.length], width: 2 }, yaxis: "y1",
+    legendgroup: "auto", legendgrouptitle: { text: "Automated pipeline output" },
+    hovertemplate: "%{y:.3f} m<br>%{x}<extra>" + a.name + "</extra>"
+  });
+});
+
+Plotly.newPlot("ts-chart", traces, {
+  title: "Overlaid sea level (thin) vs. residual against the primary station (thick) — same axis",
+  height: 560,
+  margin: { t: 40, r: 30, l: 60, b: 120 },
+  xaxis: { title: "Time" },
+  yaxis: { title: "Sea level / residual (m)", zeroline: true, zerolinecolor: "#999" },
+  legend: { groupclick: "togglegroup", font: { size: 11 }, orientation: "h", x: 0.5, xanchor: "center", y: -0.18, yanchor: "top" },
+  hovermode: "closest"
+}, { responsive: true });
+
+// --- location map (OpenStreetMap background, no API key needed) ---
+const lats = DATA.stations.map(s => s.lat);
+const lons = DATA.stations.map(s => s.lon);
+const latMin = Math.min(...lats), latMax = Math.max(...lats);
+const lonMin = Math.min(...lons), lonMax = Math.max(...lons);
+const latMid = (latMin + latMax) / 2, lonMid = (lonMin + lonMax) / 2;
+const spanDeg = Math.max(latMax - latMin, lonMax - lonMin, 0.0003);
+// rough zoom heuristic: zoom 0 spans ~360deg, halving per level; pad a bit so markers aren't at the edge
+let zoom = Math.log2(360 / (spanDeg * 4));
+zoom = Math.min(Math.max(zoom, 3), 17);
+
+const mapTraces = DATA.stations.map(st => ({
+  type: "scattermapbox",
+  lon: [st.lon], lat: [st.lat], mode: "markers+text", name: st.name,
+  text: [st.name], textposition: "top center",
+  marker: { color: colorFor[st.name], size: 14 },
+  hovertemplate: st.name + "<br>%{lon:.6f}, %{lat:.6f}<extra></extra>"
+}));
+
+Plotly.newPlot("map-chart", mapTraces, {
+  title: "Station locations",
+  height: 500,
+  margin: { t: 40, r: 10, l: 10, b: 10 },
+  showlegend: false,
+  mapbox: { style: "open-street-map", center: { lon: lonMid, lat: latMid }, zoom: zoom }
+}, { responsive: true });
+
+// --- action buttons ---
+const buttons = { MERGE: document.getElementById("btn-merge"), DROP: document.getElementById("btn-drop"), LEAVE_AS_IS: document.getElementById("btn-leave") };
+function highlight(flag) {
+  Object.entries(buttons).forEach(([k, el]) => el.classList.toggle("active", k === flag));
+}
+highlight(CURRENT_FLAG);
+
+function setFlag(flag) {
+  document.getElementById("status").textContent = "Saving...";
+  fetch("/api/flag", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ group: GID, flag: flag })
+  }).then(r => r.json()).then(res => {
+    if (res.status === "ok") {
+      highlight(flag);
+      const badge = document.querySelector(".nav-strip .flag-badge");
+      badge.className = "flag-badge flag-" + flag;
+      badge.textContent = flag;
+      document.getElementById("status").textContent = "Saved: " + flag + " (Duplicates_GESLA4_2km.csv updated)";
+    } else {
+      document.getElementById("status").textContent = "Error: " + (res.error || "unknown");
+    }
+  }).catch(e => { document.getElementById("status").textContent = "Error: " + e; });
+}
+buttons.MERGE.addEventListener("click", () => setFlag("MERGE"));
+buttons.DROP.addEventListener("click", () => setFlag("DROP"));
+buttons.LEAVE_AS_IS.addEventListener("click", () => setFlag("LEAVE_AS_IS"));
+
+document.getElementById("btn-annotate").addEventListener("click", () => {
+  const note = document.getElementById("note-text").value;
+  document.getElementById("note-status").textContent = "Saving...";
+  fetch("/api/note", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ group: GID, note: note })
+  }).then(r => r.json()).then(res => {
+    if (res.status === "ok") {
+      document.getElementById("note-status").textContent = "Saved to Note column.";
+    } else {
+      document.getElementById("note-status").textContent = "Error: " + (res.error || "unknown");
+    }
+  }).catch(e => { document.getElementById("note-status").textContent = "Error: " + e; });
+});
+</script>
+</body>
+</html>
