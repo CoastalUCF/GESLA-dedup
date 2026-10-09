@@ -101,6 +101,9 @@ python docs/figures/make_figures.py       # figures for documentation and slides
 
 Restart the review app after a pipeline run so it shows the new results.
 
+To look at the review on another computer (for example a Mac) without the
+station files, see [docs/10_review_on_a_mac.md](docs/10_review_on_a_mac.md).
+
 ## Documentation
 
 | Document | Content |
@@ -114,6 +117,7 @@ Restart the review app after a pipeline run so it shows the new results.
 | [docs/07_outputs.md](docs/07_outputs.md) | output files, columns and the header note of merged files |
 | [docs/08_presentation_notes.md](docs/08_presentation_notes.md) | slide-by-slide outline with the key numbers and figures |
 | [docs/09_final_dataset.md](docs/09_final_dataset.md) | the final deduplicated dataset (GESLA_dedup): contents, header notes, tables, checks |
+| [docs/10_review_on_a_mac.md](docs/10_review_on_a_mac.md) | looking at the review on another computer (Mac): code from GitHub plus the review-data package |
 
 ## Data and citation
 

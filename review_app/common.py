@@ -23,7 +23,11 @@ import numpy as np
 import pandas as pd
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-GESLA_ROOT = os.environ.get("GESLA_ROOT", os.path.abspath(os.path.join(APP_DIR, "..", "..")))
+# Data folder: GESLA_ROOT if set; else the review-data package unzipped into the repository
+# (review_data/, for reviewing on another computer); else the folder that contains the repository.
+_PACKAGE = os.path.abspath(os.path.join(APP_DIR, "..", "review_data"))
+GESLA_ROOT = os.environ.get("GESLA_ROOT") or (
+    _PACKAGE if os.path.isdir(_PACKAGE) else os.path.abspath(os.path.join(APP_DIR, "..", "..")))
 
 GESLA_DIR = os.environ.get("GESLA_STATIONS_DIR", os.path.join(GESLA_ROOT, "GESLA4.1"))
 FILES_DIR = os.environ.get("GESLA_FILES_DIR", os.path.join(GESLA_ROOT, "old", "filtering", "Files"))

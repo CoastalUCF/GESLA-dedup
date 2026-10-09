@@ -105,3 +105,11 @@ groups whose residual reference station was screened out. The app reads raw
 station files when you zoom in, so `GESLA4.1/` and `duplicates_auto/stations/`
 must be available. Paths can be changed with the environment variables listed
 in `common.py`.
+
+## Reviewing on another computer (Mac)
+
+`python prepare_review_package.py` writes `export/gesla-dedup-review-data.zip`
+in the data folder: the plot cache, the pipeline results and the review flags,
+without the station files. Unzipped into the repository folder (it adds
+`review_app/cache/` and `review_data/`), the app runs anywhere; on a Mac start it
+with `run_review_app.command`. See [../docs/10_review_on_a_mac.md](../docs/10_review_on_a_mac.md).

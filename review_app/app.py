@@ -214,7 +214,9 @@ def decision_sentence(actions):
 
 @lru_cache(maxsize=1)
 def v1_reviews():
-    """Version 1 decisions {gid: (flag, note)} for reference."""
+    """Version 1 decisions {gid: (flag, note)} for reference (empty if the table is not available)."""
+    if not os.path.exists(c.DUPLICATES_CSV):
+        return {}
     df = pd.read_csv(c.DUPLICATES_CSV).dropna(subset=["Group"])
     df["Group"] = df["Group"].astype(int)
     out = {}
@@ -708,7 +710,8 @@ def group_page(gid):
     span = pd.Timestamp(data["bin_end"]) - pd.Timestamp(data["bin_start"])
     version = auto_version(gid)
     if version == "v2":  # plot the version 2 output instead of the cached version 1 output
-        data = {**data, "auto": auto_traces(gid)}
+        # precomputed in the review-data package (no station files needed); else read the output files
+        data = {**data, "auto": data["auto_v2"] if "auto_v2" in data else auto_traces(gid)}
     return render_template(
         "group.html",
         gid=gid, idx=pos + 1, total=len(ids),
@@ -867,6 +870,10 @@ def window(gid):
     except (KeyError, ValueError):
         return jsonify({"error": "start and end are required"}), 400
     raw = request.args.get("raw") == "1"
+    missing = [s["name"] for s in data["stations"] if not os.path.exists(os.path.join(c.GESLA_DIR, s["name"]))]
+    if missing:  # e.g. reviewing with the review-data package only
+        return jsonify({"error": "The GESLA-4.1 station files are not available on this computer, so only the "
+                                 "overview resolution can be shown (zoom still works on it)."}), 404
     series = {s["name"]: _window(full_series(os.path.join(c.GESLA_DIR, s["name"])), start, end)
               for s in data["stations"]}
     autos = {}
