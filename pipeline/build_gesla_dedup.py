@@ -24,6 +24,7 @@ Output (default C:\\GESLA_dedup, or --out):
   stations/            the dataset (GESLA format)
   station_map.csv      every GESLA-4.1 station: what happened to it and why
   dataset_files.csv    every file in stations/: type, group, stations used, review
+  GESLA_dedup_metadata.csv   every file in stations/: the GESLA header fields, one row per file
   dropped_stations.csv, pending_review.csv
   verification.txt     the checks run after building
   README.md            description of the dataset
@@ -191,7 +192,7 @@ def main():
         previous = pd.read_csv(os.path.join(out_root, "station_map.csv"), dtype=str, keep_default_na=False)
         print(f"replacing the previous build in {out_root} ...", flush=True)
         shutil.rmtree(out_st)
-        for name in ("station_map.csv", "dataset_files.csv", "dropped_stations.csv", "pending_review.csv",
+        for name in ("station_map.csv", "dataset_files.csv", "GESLA_dedup_metadata.csv", "dropped_stations.csv", "pending_review.csv",
                      "verification.txt", "README.md", "changes_since_previous_build.csv"):
             if os.path.exists(os.path.join(out_root, name)):
                 os.remove(os.path.join(out_root, name))
@@ -297,6 +298,7 @@ def main():
     smap[smap["Status"] == "dropped"].to_csv(os.path.join(out_root, "dropped_stations.csv"), index=False)
     smap[smap["Status"] == "pending review"].to_csv(os.path.join(out_root, "pending_review.csv"), index=False)
     write_readme(out_root, smap, written)
+    write_metadata(out_root)
     if previous is not None:
         old = previous.set_index("Station")[["Status", "FinalFile"]]
         new = smap.set_index("Station")[["Status", "FinalFile"]]
@@ -328,6 +330,7 @@ duplicated gauge; the dropped duplicates are already removed. `station_map.csv` 
 | `stations/` | {len(written):,} station files, GESLA format (41-line header, then date, time, sea level, QC flag, use flag) |
 | `station_map.csv` | every one of the {len(smap):,} GESLA-4.1 stations: what happened to it, the file it is in, and why |
 | `dataset_files.csv` | every file in `stations/`: type, candidate group, stations used and dropped, review status, reviewer note |
+| `GESLA_dedup_metadata.csv` | metadata of every file in `stations/`: file name and the GESLA header fields (site, code, country, contributor, coordinates, period, datum, quality...) |
 | `dropped_stations.csv` | stations left out, with the reason |
 | `pending_review.csv` | stations of groups not reviewed yet (left out until reviewed) |
 | `verification.txt` | checks run after building |
@@ -400,6 +403,31 @@ def verify(out_root, smap, written):
     print("\n".join(lines))
     if not ok:
         sys.exit(1)
+
+
+HEADER_FIELDS = ["SITE NAME", "SITE CODE", "COUNTRY", "CONTRIBUTOR", "CONTRIBUTOR WEBSITE", "CONTRIBUTOR CONTACT",
+                 "ORGINATOR", "ORIGINATOR WEBSITE", "ORIGINATOR CONTACT", "LATITUDE", "LONGITUDE", "COORDINATE SYSTEM",
+                 "START DATE/TIME", "END DATE/TIME", "NUMBER OF YEARS", "TIME ZONE HOURS", "DATUM INFORMATION",
+                 "INSTRUMENT", "PRECISION", "NULL VALUE", "GAUGE TYPE", "OVERALL RECORD QUALITY"]
+
+
+def write_metadata(out_root):
+    """GESLA_dedup_metadata.csv: one row per file in stations/, the header fields of the GESLA format."""
+    out_st = os.path.join(out_root, "stations")
+    by_length = sorted(HEADER_FIELDS, key=len, reverse=True)  # "CONTRIBUTOR WEBSITE" before "CONTRIBUTOR"
+    rows = []
+    for f in sorted(os.listdir(out_st)):
+        row = {"FILE NAME": f}
+        with open(os.path.join(out_st, f), encoding="utf-8", errors="replace") as h:
+            for _ in range(HEADER_LINES):
+                line = h.readline().rstrip("\r\n")[1:].strip()
+                key = next((k for k in by_length if line == k or line.startswith(k + " ")), None)
+                if key and key not in row:
+                    row[key] = line[len(key):].strip()
+        rows.append(row)
+    pd.DataFrame(rows, columns=["FILE NAME"] + HEADER_FIELDS).to_csv(
+        os.path.join(out_root, "GESLA_dedup_metadata.csv"), index=False)
+    print(f"wrote GESLA_dedup_metadata.csv ({len(rows)} files)")
 
 
 def _body(path):

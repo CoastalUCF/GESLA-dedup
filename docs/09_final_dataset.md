@@ -91,6 +91,7 @@ than the reference (...)).
 | --- | --- |
 | `station_map.csv` | `Station`, `Group`, `Status`, `FinalFile`, `Reason`, `ReviewStatus`, `Round`, `ReviewerNote`, `PipelineOutcome`, `Role` |
 | `dataset_files.csv` | `File`, `Type`, `Group`, `BaseStation`, `StationsUsed`, `StationsDropped`, `ReviewStatus`, `Round`, `ReviewerNote`, `PipelineOutcome` |
+| `GESLA_dedup_metadata.csv` | `FILE NAME` and the GESLA header fields of each file in `stations/` (`SITE NAME`, `SITE CODE`, `COUNTRY`, `CONTRIBUTOR`, ..., `LATITUDE`, `LONGITUDE`, `START DATE/TIME`, `END DATE/TIME`, `NUMBER OF YEARS`, `DATUM INFORMATION`, `GAUGE TYPE`, `OVERALL RECORD QUALITY`); website and contact fields are empty for `_DEDUP` files |
 | `dropped_stations.csv` | the dropped rows of `station_map.csv` |
 | `pending_review.csv` | stations of groups not reviewed yet (empty) |
 | `verification.txt` | the checks below, with their result |

@@ -21,3 +21,7 @@ Thumbs.db
 
 # Review-data package unpacked for reviewing on another computer
 review_data/
+
+# Presentations and other personal files kept next to the code
+*.pptx
+~$*
