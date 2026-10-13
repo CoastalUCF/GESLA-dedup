@@ -1,6 +1,6 @@
-# 10. Looking at the review on another computer (Mac)
+# 10. Looking at the review on another computer (Mac or Windows)
 
-The review app runs on macOS (and Linux and Windows). Another person can open
+The review app runs on macOS, Windows and Linux. Another person can open
 it to look at every candidate group: the stations, the map, the time series,
 what the automated method did, the reviewer's decision and the merged record.
 The 59 GB of GESLA-4.1 station files are not needed: a review-data package of
@@ -16,7 +16,7 @@ about 200 MB holds everything the app shows.
   missing or older, install it from <https://www.python.org/downloads/macos/>.
 - An internet connection the first time (to install Flask, pandas and NumPy).
 
-## Steps (Terminal, recommended)
+## Steps on a Mac (Terminal, recommended)
 
 1. Download the code: on the repository page click **Code**, then
    **Download ZIP**. It arrives as `gesla-dedup-main.zip` in Downloads.
@@ -38,7 +38,7 @@ environment in the folder and installs the libraries); the browser then opens
 double-click `run_review_app.command`. Stop it by closing the Terminal window
 or pressing Ctrl+C.
 
-## Steps (Finder only)
+## Steps on a Mac (Finder only)
 
 1. Double-click both zip files in Downloads: this gives the folders
    `gesla-dedup-main` and `gesla-dedup-review-data`.
@@ -48,6 +48,25 @@ or pressing Ctrl+C.
    into place and starts the app.
 
 If macOS says the file cannot be opened, use the Terminal steps above.
+
+## Steps on Windows
+
+1. Download both zips (code: **Code → Download ZIP** on the repository page;
+   data: the link you received) into Downloads.
+2. Right-click each zip → **Extract All...** → **Extract**. This gives the
+   folders `gesla-dedup-main` and `gesla-dedup-review-data` in Downloads.
+3. Open `gesla-dedup-main` (Windows often makes a second `gesla-dedup-main`
+   folder inside it: open that one too) and double-click
+   `run_review_app.bat`. If Windows shows "Windows protected your PC", click
+   **More info → Run anyway**.
+
+The launcher finds `gesla-dedup-review-data`, moves the data into place and
+starts the app in the browser (<http://127.0.0.1:5051>). It uses Anaconda if
+it has Flask and pandas; otherwise the first start creates a private Python
+environment in `%LOCALAPPDATA%\gesla-dedup-venv` (one or two minutes, needs an
+internet connection). If Python is not installed, install it from
+<https://www.python.org/downloads/windows/> and tick **Add python.exe to PATH**.
+Close the black window to stop the app; double-click the file again to restart.
 
 ## Using the app
 

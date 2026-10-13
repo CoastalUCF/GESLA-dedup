@@ -1,10 +1,11 @@
 @echo off
 rem Start the duplicate review app (http://127.0.0.1:5051). Double-click, or run from a command prompt.
-rem Uses a Python that already has Flask and pandas (this folder's .venv, Anaconda, py or python);
-rem otherwise the first start creates a private Python environment (.venv) and installs them.
+rem Uses a Python that already has Flask and pandas (Anaconda), otherwise a private Python environment in
+rem %LOCALAPPDATA%\gesla-dedup-venv that the first start creates (short path: Windows limits path length).
 setlocal
 cd /d "%~dp0"
 set "REPO=%CD%"
+set "VENV=%LOCALAPPDATA%\gesla-dedup-venv"
 
 rem Windows "Extract All" unzips gesla-dedup-review-data.zip into its own folder: move its contents into place.
 if not exist "%REPO%\review_app\cache\index.json" (
@@ -28,7 +29,7 @@ if not exist "%REPO%\review_app\cache\index.json" (
 )
 
 set "PY="
-if exist "%REPO%\.venv\Scripts\python.exe" set "PY=%REPO%\.venv\Scripts\python.exe"
+if exist "%VENV%\Scripts\python.exe" "%VENV%\Scripts\python.exe" -c "import flask, pandas" >nul 2>nul && set "PY=%VENV%\Scripts\python.exe"
 if not defined PY for %%C in ("C:\ProgramData\anaconda3\python.exe" "%USERPROFILE%\anaconda3\python.exe") do (
   if not defined PY if exist %%C %%C -c "import flask, pandas" >nul 2>nul && set "PY=%%~C"
 )
@@ -56,10 +57,11 @@ if not defined BASE (
   exit /b 0
 )
 echo First start: creating the Python environment and installing Flask, pandas and NumPy (one or two minutes) ...
-%BASE% -m venv "%REPO%\.venv" || (echo Could not create the Python environment ^(.venv^). & exit /b 0)
-"%REPO%\.venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check flask pandas numpy || (
+if exist "%VENV%" rmdir /s /q "%VENV%"
+%BASE% -m venv "%VENV%" || (echo Could not create the Python environment in %VENV%. & exit /b 0)
+"%VENV%\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check flask pandas numpy || (
   echo Installing Flask, pandas and NumPy failed ^(see the messages above; an internet connection is needed^).
   exit /b 0
 )
-set "PY=%REPO%\.venv\Scripts\python.exe"
+set "PY=%VENV%\Scripts\python.exe"
 exit /b 0
